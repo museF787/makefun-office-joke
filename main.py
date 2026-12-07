@@ -2,8 +2,8 @@
 
 Competition slug: u-pucuys-the-one-sentence-office-joke-off-58c79c87.
 Writes the one-sentence office joke as UTF-8 plain text with a single trailing
-newline to ``entry.txt`` inside ``MAKEFUN_OUTPUT_DIR`` (defaulting to
-``/output``), then validates the written file before exiting.
+newline to entry.txt inside MAKEFUN_OUTPUT_DIR (or /output by default), then
+validates the written file against all competition rules before exiting.
 """
 
 from __future__ import annotations
@@ -32,13 +32,13 @@ def validate_entry(path: Path) -> None:
     except UnicodeDecodeError as exc:
         raise ValueError(f"Output is not valid UTF-8: {exc}") from exc
 
-    if not text.strip():
+    stripped = text.strip()
+    if not stripped:
         raise ValueError("Output must not be empty or whitespace only.")
 
     if not (1 <= len(text) <= 199):
         raise ValueError(f"Output length must be 1..199 characters, got {len(text)}.")
 
-    stripped = text.strip()
     if not (1 <= len(stripped) <= 199):
         raise ValueError(
             f"Stripped output length must be 1..199 characters, got {len(stripped)}."
