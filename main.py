@@ -1,9 +1,7 @@
-"""Entry generator for The One-Sentence Office Joke-Off.
+"""Generate the bounty entry for The One-Sentence Office Joke-Off.
 
-Competition slug: u-pucuys-the-one-sentence-office-joke-off-58c79c87.
-Writes the one-sentence office joke as UTF-8 plain text with a single trailing
-newline to entry.txt inside MAKEFUN_OUTPUT_DIR (or /output by default), then
-validates the written file against all competition rules before exiting.
+Writes the one-sentence office joke to entry.txt in the selected output
+directory and validates the generated file before exiting.
 """
 
 from __future__ import annotations
@@ -14,8 +12,10 @@ import sys
 from pathlib import Path
 
 JOKE = "Our sprint planning is just astrology for people who own standing desks."
-DEFAULT_OUTPUT_DIR = "/output"
 OUTPUT_FILENAME = "entry.txt"
+DEFAULT_OUTPUT_DIR = "/output"
+MIN_CHARS = 1
+MAX_CHARS = 199
 
 
 def get_output_path() -> Path:
@@ -24,48 +24,57 @@ def get_output_path() -> Path:
     return Path(output_dir) / OUTPUT_FILENAME
 
 
-def validate_entry(path: Path) -> None:
-    """Validate that the written entry meets all competition requirements."""
-    raw = path.read_bytes()
+def count_sentences(text: str) -> int:
+    """Count sentences terminated by '.', '!', or '?' in non-empty text."""
+    stripped = text.strip()
+    if not stripped:
+        return 0
+    terminators = re.findall(r"[.!?]+", stripped)
+    if not terminators:
+        return 0
+    if not re.search(r"[.!?]$", stripped):
+        return len(terminators) + 1
+    return len(terminators)
+
+
+def validate_output(path: Path) -> None:
+    """Verify the written file is valid UTF-8, 1-199 chars, and one sentence."""
+    raw_bytes = path.read_bytes()
     try:
-        text = raw.decode("utf-8")
+        content = raw_bytes.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise ValueError(f"Output is not valid UTF-8: {exc}") from exc
 
-    stripped = text.strip()
+    stripped = content.strip()
     if not stripped:
-        raise ValueError("Output must not be empty or whitespace only.")
+        raise ValueError("Output must not be empty or whitespace-only.")
 
-    if not (1 <= len(text) <= 199):
-        raise ValueError(f"Output length must be 1..199 characters, got {len(text)}.")
-
-    if not (1 <= len(stripped) <= 199):
+    if not (MIN_CHARS <= len(content) <= MAX_CHARS):
         raise ValueError(
-            f"Stripped output length must be 1..199 characters, got {len(stripped)}."
+            f"Output length {len(content)} is outside {MIN_CHARS}..{MAX_CHARS} characters."
+        )
+
+    if not (MIN_CHARS <= len(stripped) <= MAX_CHARS):
+        raise ValueError(
+            f"Joke length {len(stripped)} is outside {MIN_CHARS}..{MAX_CHARS} characters."
         )
 
     if "\n" in stripped or "\r" in stripped:
         raise ValueError("Output must be a single line.")
 
-    if not stripped.endswith((".", "!", "?")):
-        raise ValueError("Output must end with sentence-ending punctuation.")
-
-    sentences = [part.strip() for part in re.split(r"[.!?]+", stripped) if part.strip()]
-    if len(sentences) != 1:
-        raise ValueError(f"Output must be exactly one sentence, found {len(sentences)}.")
-
-    if text != f"{JOKE}\n":
-        raise ValueError("Output content does not match the expected joke line.")
+    sentences = count_sentences(stripped)
+    if sentences != 1:
+        raise ValueError(f"Expected exactly 1 sentence, found {sentences}.")
 
 
 def main() -> int:
-    """Write the joke to entry.txt and verify the output."""
+    """Write the joke entry and verify the output file."""
     output_path = get_output_path()
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    output_path.write_text(f"{JOKE}\n", encoding="utf-8", newline="\n")
+    output_path.write_text(f"{JOKE}\n", encoding="utf-8")
 
     try:
-        validate_entry(output_path)
+        validate_output(output_path)
     except ValueError as exc:
         print(f"Validation failed: {exc}", file=sys.stderr)
         return 1

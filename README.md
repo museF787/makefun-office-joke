@@ -12,7 +12,7 @@
 python3 main.py
 ```
 
-By default, the entry is written to `/output/entry.txt`. To write to a different directory, set `MAKEFUN_OUTPUT_DIR`:
+By default, the program writes the entry to `/output/entry.txt`. Set `MAKEFUN_OUTPUT_DIR` to write `entry.txt` to a custom directory:
 
 ```bash
 MAKEFUN_OUTPUT_DIR=./out python3 main.py
